@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>ML Predictor</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <h1>Breast Cancer Predictor</h1>
+
+      <div id="error" class="error"></div>
+
+      <div id="result" class="result" style="display: none">
+        <h2>Prediction Results:</h2>
+        <p>Logistic Regression: <span id="logistic"></span></p>
+        <p>Decision Tree: <span id="tree"></span></p>
+      </div>
+
+      <label>Enter feature values (comma-separated):</label>
+      <input id="features" type="text" placeholder="Ex: 17.99,10.38,..." />
+      <button onclick="predict()">Predict</button>
+    </div>
+
+    <script>
+      async function predict() {
+        const featuresStr = document.getElementById("features").value;
+        const features = featuresStr
+          .split(",")
+          .map((x) => parseFloat(x.trim()))
+          .filter((x) => !isNaN(x));
+        const errorDiv = document.getElementById("error");
+        const resultDiv = document.getElementById("result");
+
+        errorDiv.innerHTML = "";
+        resultDiv.style.display = "none";
+
+        if (features.length === 0) {
+          errorDiv.innerHTML = "Please enter valid numbers!";
+          return;
+        }
+
+        try {
+          const response = await fetch("/api/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ features }),
+          });
+          const data = await response.json();
+
+          if (data.error) {
+            errorDiv.innerHTML = data.error;
+          } else {
+            document.getElementById("logistic").innerText = data.logistic;
+            document.getElementById("tree").innerText = data.tree;
+            resultDiv.style.display = "block";
+          }
+        } catch (err) {
+          errorDiv.innerHTML = "Server error: " + err;
+        }
+      }
+    </script>
+  </body>
+</html>
